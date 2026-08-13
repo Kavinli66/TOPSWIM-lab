@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vite'
@@ -41,6 +41,12 @@ function ontologySingleSource(): Plugin {
       )
       cpSync(resolve(__dirname, 'vercel.json'), resolve(__dirname, 'dist/vercel.json'))
       cpSync(resolve(__dirname, 'dist/index.html'), resolve(__dirname, 'dist/404.html'))
+      mkdirSync(resolve(__dirname, 'dist/express/report'), { recursive: true })
+      cpSync(resolve(__dirname, 'dist/index.html'), resolve(__dirname, 'dist/express/index.html'))
+      cpSync(
+        resolve(__dirname, 'dist/index.html'),
+        resolve(__dirname, 'dist/express/report/index.html'),
+      )
     },
   }
 }
