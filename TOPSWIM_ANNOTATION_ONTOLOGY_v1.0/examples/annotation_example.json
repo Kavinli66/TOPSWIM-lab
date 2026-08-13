@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "video": {
+    "video_id": "demo_fly_clean_001",
+    "source_hash": "sha256:replace_with_real_hash",
+    "fps": 60,
+    "variable_frame_rate": false,
+    "frame_count": 900,
+    "width": 3840,
+    "height": 2160,
+    "camera_view": "side",
+    "course": "SCM",
+    "pool_length": 25,
+    "pool_length_unit": "m",
+    "time_offset_ms": 0
+  },
+  "task": {
+    "analysis_domain": "technique",
+    "phase": "clean_swim",
+    "stroke": "butterfly",
+    "athlete_id": "athlete_anon_001",
+    "lane": 3,
+    "sex_for_grade_table": "not_provided",
+    "event_distance": null,
+    "official_result_s": null
+  },
+  "scenes": [
+    {
+      "entity_id": "waterline",
+      "frame_start": 0,
+      "frame_end": 899,
+      "geometry": {"type": "polyline", "points": [[0, 1080], [3840, 1072]]},
+      "confidence": 0.94,
+      "source": "model",
+      "calibration_error_px": null
+    }
+  ],
+  "events": [
+    {
+      "event_id": "cycle.entry_L",
+      "representative_frame": 312,
+      "earliest_frame": 311,
+      "latest_frame": 313,
+      "timestamp_ms": 5200,
+      "confidence": 0.91,
+      "status": "measured",
+      "visibility": "visible",
+      "source": "human",
+      "reason": null
+    },
+    {
+      "event_id": "cycle.catch_L",
+      "representative_frame": 330,
+      "earliest_frame": 328,
+      "latest_frame": 331,
+      "timestamp_ms": 5500,
+      "confidence": 0.82,
+      "status": "estimated",
+      "visibility": "partly_occluded",
+      "source": "model",
+      "reason": "forearm partly obscured by water surface"
+    }
+  ],
+  "pose_frames": [
+    {
+      "frame_index": 330,
+      "athlete_id": "athlete_anon_001",
+      "points": {
+        "shoulder_L": {"x": 1840, "y": 1010, "visibility": "visible", "confidence": 0.95, "source": "human"},
+        "elbow_L": {"x": 1760, "y": 1115, "visibility": "underwater_refraction", "confidence": 0.72, "source": "model"},
+        "wrist_L": {"x": 1700, "y": 1180, "visibility": "underwater_refraction", "confidence": 0.65, "source": "model"}
+      }
+    }
+  ],
+  "metrics": [
+    {
+      "metric_id": "elbow_angle_catch",
+      "value": 146.2,
+      "unit": "deg",
+      "status": "estimated",
+      "confidence": 0.66,
+      "uncertainty": 7.5,
+      "evidence_refs": ["event:cycle.catch_L", "pose:frame_330"],
+      "reason": "2D side-view estimate affected by refraction"
+    },
+    {
+      "metric_id": "stroke_length",
+      "value": null,
+      "unit": "m/cycle",
+      "status": "not_measurable",
+      "confidence": 0,
+      "uncertainty": null,
+      "evidence_refs": [],
+      "reason": "distance calibration unavailable"
+    }
+  ],
+  "review": {
+    "state": "human_reviewed",
+    "model_version": "pose-mediapipe-baseline-0.1",
+    "reviewer_id": "reviewer_anon_01",
+    "corrections": [
+      {
+        "target_ref": "event:cycle.entry_L",
+        "before": {"representative_frame": 309},
+        "after": {"representative_frame": 312},
+        "reason": "first visible hand-water contact",
+        "created_at": "2026-07-27T00:00:00Z"
+      }
+    ]
+  }
+}

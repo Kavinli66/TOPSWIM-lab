@@ -1,0 +1,54 @@
+metric_id,domain,phase,stroke,tier,unit,dependencies,calculation_or_definition
+split_time,performance,all,all,A,s,two events,end_time-start_time
+start_15m_time,performance,start,all,A,s,start signal + 15m head crossing,cross_15m_head-signal_onset
+race_gate_split_time,performance,clean_swim,all,A_if_visible,s,two reviewed distance gate events,end_gate_time-start_gate_time
+mean_velocity,performance,all,all,A,m/s,distance calibration + split time,distance/time
+phase_ratio,performance,all,all,A,%,phase and total time,phase_time/total_time
+stroke_rate,both,clean_swim,all,A,cycles/min,at least 2 homologous cycle events,60/mean_cycle_time
+stroke_count,performance,clean_swim,all,A,count,cycle events,count complete cycles
+stroke_length,both,clean_swim,all,A_if_calibrated,m/cycle,distance + cycles,distance/complete_cycles
+stroke_index,both,clean_swim,all,A_if_calibrated,m2/s/_cycle,velocity + stroke length,velocity*stroke_length
+cycle_cv,both,clean_swim,all,A,%,at least 3 cycles,SD(cycle_time)/mean*100
+speed_decay,performance,clean_swim,all,A_if_calibrated,%,early and late split speeds,(early-late)/early*100
+speed_retention,performance,clean_swim,all,A_if_calibrated,%,early and late split speeds,late_speed/early_speed*100
+stroke_length_retention,performance,clean_swim,all,A_if_calibrated,%,early and late stroke length,late_SL/early_SL*100
+stroke_rate_change,performance,clean_swim,all,A,%,early and late stroke rate,(late_SR-early_SR)/early_SR*100
+stroke_index_retention,performance,clean_swim,all,A_if_calibrated,%,early and late stroke index,late_SI/early_SI*100
+pacing_cv,performance,clean_swim,all,A,%,at least 3 reviewed split times,SD(split_time)/mean(split_time)*100
+sr_sl_coupling,performance,clean_swim,all,A_if_calibrated,ratio,lap SR and SL,change in SR relative to change in SL
+intracycle_velocity_variation,technique,clean_swim,all,B,%,calibrated pelvis/COM proxy track,coefficient or range of within-cycle velocity
+left_right_timing_asymmetry,technique,clean_swim,all,A,%,bilateral homologous events,absolute phase difference normalized by cycle
+breathing_frequency,technique,clean_swim,all,A_if_visible,breaths/cycle,breath peaks + cycles,breath_count/cycles
+underwater_kick_count,both,start|turn,all,A_if_visible,count,visible kick beats,count only observed beats
+underwater_kick_frequency,both,start|turn,all,A_if_visible,Hz,visible kick beats,beats/time window
+breakout_distance,both,start|turn,all,A_if_calibrated,m,head breakout + calibration,distance from wall/start plane
+entry_distance,both,start,all,A_if_calibrated,m,first water contact + calibration,distance from start plane
+takeoff_angle,technique,start,all,B,deg,calibrated COM proxy trajectory,trajectory angle at takeoff
+entry_angle,technique,start,all,B,deg,body axis or hand trajectory + waterline,angle relative to water surface
+body_incidence_angle_2d,technique,clean_swim,freestyle|backstroke,B,deg,visible shoulder center + pelvis center + reviewed waterline,2D shoulder-pelvis axis angle relative to waterline
+head_trunk_alignment_2d,technique,start|clean_swim|finish,all,B,deg,visible head center + shoulder center + pelvis center,2D included angle at shoulder center
+arm_trunk_angle_2d,technique,start|clean_swim|finish,all,B,deg,visible elbow + shoulder + pelvis on one side,2D included angle at shoulder
+elbow_angle_2d,technique,start|clean_swim|finish,all,B,deg,visible shoulder + elbow + wrist on one side,2D included angle at elbow
+hip_angle_2d,technique,start|clean_swim|turn|finish,all,B,deg,visible shoulder + hip + knee on one side,2D included angle at hip
+knee_angle_2d,technique,start|clean_swim|turn|finish,all,B,deg,visible hip + knee + ankle on one side,2D included angle at knee
+streamline_alignment,technique,start|turn,all,A_if_visible,deg,head shoulder pelvis ankle,maximum segment deviation from body axis
+joint_angle,technique,all,all,B,deg,three visible joints,2D included angle with view label
+wall_contact_time,performance,turn,all,A,s,feet contact + last wall contact,last_contact-feet_contact
+turn_5m_in_time,performance,turn,all,A,s,5m in + wall contact,contact-cross_5m_in
+turn_5m_out_time,performance,turn,all,A,s,wall contact + 5m out,cross_5m_out-contact
+turn_15m_time,performance,turn,all,A,s,5m in + 10m out,cross_10m_out-cross_5m_in
+turn_tuck_index,technique,turn,all,B,body_length,hip-wall distance + body length at max tuck,hip_to_wall_distance/body_length
+finish_5m_time,performance,finish,all,A,s,5m in + finish contact,finish_contact-cross_5m_in
+finish_15m_time,performance,finish,all,A_if_visible,s,15m in + finish contact,finish_contact-cross_15m_in
+finish_25m_time,performance,finish,all,A_if_visible,s,25m in + finish contact,finish_contact-cross_25m_in
+finish_glide_time,performance,finish,all,B,s,last propulsion end + contact,contact-last_propulsion_end
+shoulder_roll,technique,clean_swim,freestyle|backstroke,B,deg,shoulder line + calibrated axes,projected roll proxy
+hip_roll,technique,clean_swim,freestyle|backstroke,B,deg,hip line + calibrated axes,projected roll proxy
+entry_width,technique,clean_swim,freestyle|backstroke|butterfly,A_if_view_valid,shoulder_width,hand entry + shoulders,lateral offset normalized by shoulder width
+elbow_angle_catch,technique,clean_swim,all,B,deg,shoulder elbow wrist at catch,2D included angle
+body_wave_amplitude,technique,clean_swim,butterfly,B,body_length,head hip ankle trajectories,peak-to-peak vertical motion normalized by body length
+kick_arm_phase,technique,clean_swim,butterfly,B,%cycle,kick beats + arm events,kick time normalized within arm cycle
+breast_phase_ratios,technique,clean_swim,breaststroke,A,%,phase events,phase duration/cycle
+knee_angle_recovery,technique,clean_swim,breaststroke,B,deg,hip knee ankle visible,minimum knee angle during recovery
+foot_turnout_angle,technique,clean_swim,breaststroke,C,deg,knee ankle toe visible,projected foot orientation
+risk_movement_exposure,technique,clean_swim,all,B,flag,3+ valid cycles + repeated deviation,prevention-only repeated movement exposure

@@ -1,0 +1,80 @@
+{
+  "ontology_id": "topswim-ontology",
+  "version": "1.1.0",
+  "analysis_domains": ["performance", "technique"],
+  "services": [
+    "race_performance",
+    "test_performance",
+    "technique_start",
+    "technique_turn",
+    "technique_clean_swim"
+  ],
+  "phases": ["start", "clean_swim", "turn", "finish"],
+  "strokes": ["freestyle", "backstroke", "breaststroke", "butterfly", "medley"],
+  "courses": ["SCY", "SCM", "LCM"],
+  "measurement_status": ["measured", "estimated", "not_measurable", "not_applicable"],
+  "visibility": [
+    "visible",
+    "partly_occluded",
+    "splash_obscured",
+    "underwater_refraction",
+    "out_of_frame",
+    "interpolated"
+  ],
+  "display_pose_points": [
+    "head_center",
+    "shoulder_L", "shoulder_R",
+    "elbow_L", "elbow_R",
+    "wrist_L", "wrist_R",
+    "pelvis_center",
+    "hip_L", "hip_R",
+    "knee_L", "knee_R",
+    "ankle_L", "ankle_R"
+  ],
+  "extended_pose_points": [
+    "nose", "eye_L", "eye_R", "ear_L", "ear_R",
+    "index_L", "index_R", "pinky_L", "pinky_R",
+    "heel_L", "heel_R", "toe_L", "toe_R",
+    "shoulder_center", "hip_center", "trunk_center", "com_proxy_2d"
+  ],
+  "skeleton_edges": [
+    ["head_center", "shoulder_center"],
+    ["shoulder_L", "shoulder_R"],
+    ["shoulder_center", "pelvis_center"],
+    ["shoulder_L", "elbow_L"], ["elbow_L", "wrist_L"],
+    ["shoulder_R", "elbow_R"], ["elbow_R", "wrist_R"],
+    ["shoulder_L", "hip_L"], ["shoulder_R", "hip_R"],
+    ["hip_L", "hip_R"],
+    ["hip_L", "knee_L"], ["knee_L", "ankle_L"],
+    ["hip_R", "knee_R"], ["knee_R", "ankle_R"]
+  ],
+  "scene_entities": [
+    "waterline",
+    "wall_plane",
+    "block_surface",
+    "lane_axis",
+    "distance_plane_5m",
+    "distance_plane_10m",
+    "distance_plane_15m",
+    "distance_plane_25m",
+    "distance_plane_35m",
+    "distance_plane_50m",
+    "athlete_track"
+  ],
+  "quality_rules": {
+    "left_right_reference": "athlete_anatomical",
+    "event_ground_truth_unit": "frame_index",
+    "minimum_complete_cycles_for_cv": 3,
+    "minimum_complete_cycles_for_risk_flag": 3,
+    "no_visible_joint_no_angle": true,
+    "no_underwater_view_no_underwater_leg_inference": true,
+    "single_camera_force_output_forbidden": true,
+    "official_grade_uses_final_time_only": true,
+    "modeled_splits_must_be_labeled": "TOPSWIM modeled target"
+  },
+  "tier_policy": {
+    "A": "required when dependencies are satisfied",
+    "B": "PRO conditional; reject when visibility/view is insufficient",
+    "C": "optional; output only when directly supported"
+  }
+}

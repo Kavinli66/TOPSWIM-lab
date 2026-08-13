@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://topswimlab.example/schemas/annotation-1.1.0.json",
+  "title": "TOPSWIM LAB Video Annotation",
+  "type": "object",
+  "required": ["schema_version", "video", "task", "scenes", "events", "pose_frames", "review"],
+  "properties": {
+    "schema_version": {"enum": ["1.0.0", "1.1.0"]},
+    "video": {
+      "type": "object",
+      "required": ["video_id", "fps", "frame_count", "width", "height"],
+      "properties": {
+        "video_id": {"type": "string"},
+        "source_hash": {"type": "string"},
+        "fps": {"type": "number", "exclusiveMinimum": 0},
+        "variable_frame_rate": {"type": "boolean"},
+        "frame_count": {"type": "integer", "minimum": 1},
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "camera_view": {"enum": ["side", "front", "rear", "overhead", "underwater_side", "underwater_front", "oblique", "unknown"]},
+        "course": {"enum": ["SCY", "SCM", "LCM"]},
+        "pool_length": {"type": "number", "exclusiveMinimum": 0},
+        "pool_length_unit": {"enum": ["m", "yd"]},
+        "time_offset_ms": {"type": "number"}
+      },
+      "additionalProperties": true
+    },
+    "task": {
+      "type": "object",
+      "required": ["analysis_domain", "phase", "stroke", "athlete_id"],
+      "properties": {
+        "analysis_domain": {"enum": ["performance", "technique"]},
+        "phase": {"enum": ["start", "clean_swim", "turn", "finish"]},
+        "stroke": {"enum": ["freestyle", "backstroke", "breaststroke", "butterfly", "medley"]},
+        "athlete_id": {"type": "string"},
+        "lane": {"type": ["integer", "null"]},
+        "sex_for_grade_table": {"enum": ["female", "male", "not_provided"]},
+        "event_distance": {"type": ["number", "null"]},
+        "official_result_s": {"type": ["number", "null"], "exclusiveMinimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["entity_id", "frame_start", "frame_end", "geometry", "confidence"],
+        "properties": {
+          "entity_id": {"type": "string"},
+          "frame_start": {"type": "integer", "minimum": 0},
+          "frame_end": {"type": "integer", "minimum": 0},
+          "geometry": {"type": "object"},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "source": {"enum": ["model", "human", "derived"]},
+          "calibration_error_px": {"type": ["number", "null"], "minimum": 0}
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event_id", "representative_frame", "confidence", "status", "source"],
+        "properties": {
+          "event_id": {"type": "string"},
+          "representative_frame": {"type": "integer", "minimum": 0},
+          "earliest_frame": {"type": ["integer", "null"], "minimum": 0},
+          "latest_frame": {"type": ["integer", "null"], "minimum": 0},
+          "timestamp_ms": {"type": "number", "minimum": 0},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "status": {"enum": ["measured", "estimated", "not_measurable", "not_applicable"]},
+          "visibility": {"enum": ["visible", "partly_occluded", "splash_obscured", "underwater_refraction", "out_of_frame", "interpolated"]},
+          "source": {"enum": ["model", "human", "derived"]},
+          "reason": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "pose_frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["frame_index", "athlete_id", "points"],
+        "properties": {
+          "frame_index": {"type": "integer", "minimum": 0},
+          "athlete_id": {"type": "string"},
+          "points": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["visibility", "confidence"],
+              "properties": {
+                "x": {"type": ["number", "null"]},
+                "y": {"type": ["number", "null"]},
+                "visibility": {"enum": ["visible", "partly_occluded", "splash_obscured", "underwater_refraction", "out_of_frame", "interpolated"]},
+                "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                "source": {"enum": ["model", "human", "derived"]}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["metric_id", "status", "unit", "confidence", "evidence_refs"],
+        "properties": {
+          "metric_id": {"type": "string"},
+          "value": {"type": ["number", "string", "boolean", "null"]},
+          "unit": {"type": "string"},
+          "status": {"enum": ["measured", "estimated", "not_measurable", "not_applicable"]},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "uncertainty": {"type": ["number", "null"]},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}},
+          "reason": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["state", "model_version", "corrections"],
+      "properties": {
+        "state": {"enum": ["ai_candidate", "human_reviewed", "adjudicated"]},
+        "model_version": {"type": "string"},
+        "reviewer_id": {"type": ["string", "null"]},
+        "corrections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["target_ref", "before", "after", "reason"],
+            "properties": {
+              "target_ref": {"type": "string"},
+              "before": {},
+              "after": {},
+              "reason": {"type": "string"},
+              "created_at": {"type": ["string", "null"], "format": "date-time"}
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

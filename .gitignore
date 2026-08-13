@@ -1,0 +1,31 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+.venv/
+.venv-ml/
+
+# Frontend
+node_modules/
+dist/
+
+# Python
+**/__pycache__/
+*.py[cod]
+db.sqlite3
+backend/.mysql-data/
+backend/.mysql-run/
+
+# Runtime data and generated artifacts
+media/
+generated_reports/
+model_weights/
+output/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+
+# Logs
+*.log
