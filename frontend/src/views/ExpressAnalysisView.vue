@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { FileDown, LockOpen, ShieldOff, Upload } from '@lucide/vue'
+import { FileDown, ShieldOff, Target, Upload } from '@lucide/vue'
 
-import AnalysisWorkbench from '../components/AnalysisWorkbench.vue'
+import ExpressAnalysisWorkbench from '../components/ExpressAnalysisWorkbench.vue'
 import BrandMark from '../components/BrandMark.vue'
 </script>
 
@@ -14,14 +14,14 @@ import BrandMark from '../components/BrandMark.vue'
 
     <section class="express-intro">
       <div>
-        <p class="eyebrow">STATIC BROWSER WORKFLOW</p>
-        <h1>选择视频、人工复核，<br />直接导出报告。</h1>
-        <p>无需登录，不上传服务器，不建立客户记录。视频分析、关键帧和报告内容只存在于当前浏览器会话。</p>
+        <p class="eyebrow">EXPRESS VIDEO REVIEW</p>
+        <h1>少填信息，按距离标点，<br />直接形成报告。</h1>
+        <p>只保留视频、项目、距离、比赛成绩和出发反应时间。系统按比赛结构生成标点，专业人员负责最终确认。</p>
       </div>
       <ol>
         <li><Upload :size="19" /><span><strong>01 选择本机视频</strong><small>网页只取得临时读取权限</small></span></li>
-        <li><LockOpen :size="19" /><span><strong>02 标点与骨架复核</strong><small>智能候选由团队成员确认</small></span></li>
-        <li><FileDown :size="19" /><span><strong>03 打印为 PDF</strong><small>报告不经过后端保存</small></span></li>
+        <li><Target :size="19" /><span><strong>02 按项目与距离标点</strong><small>50、100、200 米使用不同清单</small></span></li>
+        <li><FileDown :size="19" /><span><strong>03 复核并导出报告</strong><small>关键帧与分段表直接进入报告</small></span></li>
       </ol>
     </section>
 
@@ -31,7 +31,7 @@ import BrandMark from '../components/BrandMark.vue'
     </aside>
 
     <section class="express-workbench-wrap">
-      <AnalysisWorkbench domain="performance" initial-phase="start" local-only />
+      <ExpressAnalysisWorkbench />
     </section>
   </div>
 </template>

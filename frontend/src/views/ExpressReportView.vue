@@ -4,49 +4,60 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import BrandMark from '../components/BrandMark.vue'
-import { getExpressReport } from '../lib/expressReport'
+import { getExpressReport, type ExpressEvent, type ExpressReport } from '../lib/expressReport'
 
-const report = getExpressReport()
-const annotation = computed(() => report?.annotation ?? {})
-const reviewedEvents = computed(() =>
-  (annotation.value.events ?? []).filter(
-    (event: any) => event.status !== 'not_measurable' && event.representative_frame != null,
-  ),
-)
-const readyMetrics = computed(() =>
-  (annotation.value.metrics ?? []).filter((metric: any) => metric.value != null),
-)
-const unavailableCount = computed(() =>
-  (annotation.value.events ?? []).filter((event: any) => event.status === 'not_measurable').length,
-)
-const evidence = computed(() => report?.evidence ?? [])
+const storedReport = getExpressReport()
+const report = computed(() => storedReport?.version === 2 ? storedReport as ExpressReport : undefined)
+
+const eventRows = computed(() => report.value?.events.filter((event) => event.status !== 'pending') ?? [])
+const unavailableEvents = computed(() => report.value?.events.filter((event) => event.status === 'not_measurable') ?? [])
+const finishVideoTime = computed(() => {
+  if (!report.value || report.value.signalTimestampMs == null) return null
+  const finish = report.value.events.find((event) => event.distanceM === report.value!.task.distanceM && event.status === 'measured')
+  if (finish?.timestampMs == null) return null
+  return (finish.timestampMs - report.value.signalTimestampMs) / 1000
+})
 const roleLabels: Record<string, string> = {
-  start_entry: '出发入水',
-  clean_swim: '途中游',
-  turn: '到边 / 转身',
-  finish_sprint: '最后冲刺',
-  other: '其他证据',
-}
-const strokeLabels: Record<string, string> = {
-  freestyle: '自由泳',
-  backstroke: '仰泳',
-  breaststroke: '蛙泳',
-  butterfly: '蝶泳',
+  start: '出发脚蹬离',
+  entry: '手指入水',
+  breakout: '出发后出水',
+  mid_race: '途中游',
+  final_sprint: '最后 15 米',
+  finish: '到边',
 }
 
-function formatTime(milliseconds: number) {
-  return `${(milliseconds / 1000).toFixed(3)} 秒`
+function formatClock(milliseconds?: number | null) {
+  if (milliseconds == null) return '未记录'
+  const totalSeconds = milliseconds / 1000
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds - minutes * 60
+  return minutes ? `${minutes}:${seconds.toFixed(3).padStart(6, '0')}` : `${seconds.toFixed(3)} s`
 }
 
-function eventName(eventId: string) {
-  return eventId.split('.').slice(-2).join(' · ').replaceAll('_', ' ')
+function formatRaceTime(seconds?: number | null) {
+  if (seconds == null) return '未计算'
+  const minutes = Math.floor(seconds / 60)
+  const remainder = seconds - minutes * 60
+  return minutes ? `${minutes}:${remainder.toFixed(2).padStart(5, '0')}` : `${remainder.toFixed(2)} s`
 }
 
-function metricValue(metric: any) {
-  if (typeof metric.value === 'number') return `${Number(metric.value).toFixed(3)} ${metric.unit}`
-  if (Array.isArray(metric.value)) return metric.value.map((item: any) => `${item.distance_m}m：${Number(item.cumulative_time_s).toFixed(3)}s`).join(' / ')
-  if (Array.isArray(metric.value?.samples)) return metric.value.samples.map((item: any) => `${roleLabels[item.role] ?? item.role}：${item.degrees}°`).join(' / ')
-  return '—'
+function cumulativeTime(event: ExpressEvent) {
+  if (!report.value || event.timestampMs == null || report.value.signalTimestampMs == null) return '未计算'
+  return formatRaceTime(Math.max(0, (event.timestampMs - report.value.signalTimestampMs) / 1000))
+}
+
+function paceChange(split: ExpressReport['splits'][number], index: number) {
+  if (split.speedMps == null) return { label: '未计算', className: 'baseline' }
+  if (index === 0 || split.deltaSpeedMps == null) return { label: '基准', className: 'baseline' }
+  if (Math.abs(split.deltaSpeedMps) < 0.005) return { label: '0.00 m/s', className: 'steady' }
+  return {
+    label: `${split.deltaSpeedMps > 0 ? '+' : ''}${split.deltaSpeedMps.toFixed(2)} m/s`,
+    className: split.deltaSpeedMps > 0 ? 'faster' : 'slower',
+  }
+}
+
+function poseLabel(status: string) {
+  return status === 'model' ? '二维骨架候选' : '未识别到可靠骨架'
 }
 
 function printReport() {
@@ -55,82 +66,124 @@ function printReport() {
 </script>
 
 <template>
-  <div class="professional-report-page">
+  <div class="professional-report-page express-report-shell">
     <nav class="professional-toolbar">
-      <RouterLink to="/express"><ArrowLeft :size="16" />返回本地工作台</RouterLink>
-      <span>本地临时报告 · 页面刷新后不可恢复</span>
+      <RouterLink to="/express"><ArrowLeft :size="16" />返回标点系统</RouterLink>
+      <span>本地临时报告 · 刷新后不可恢复</span>
       <button type="button" @click="printReport"><Printer :size="16" />打印 / 另存为 PDF</button>
     </nav>
 
-    <main v-if="report" id="professional-report-document" class="technical-report-document">
-      <section class="technical-report-page report-page-cover">
+    <main v-if="report" id="professional-report-document" class="technical-report-document express-science-report">
+      <section class="technical-report-page express-report-overview">
         <header class="technical-page-header">
-          <div class="technical-report-brand"><BrandMark /><div><strong>TOPSWIM LAB</strong><small>EXPRESS EVIDENCE REPORT</small></div></div>
-          <span>{{ report.context.testProtocol || '本地视频人工复核' }}</span>
+          <div class="technical-report-brand"><BrandMark /><div><strong>TOPSWIM LAB</strong><small>SWIMMING PERFORMANCE EVIDENCE REPORT</small></div></div>
+          <span>人工标点 · 本地生成</span>
         </header>
-        <div class="report-cover-grid">
-          <div class="report-cover-copy">
-            <p>团队加急版 · 人工确认 · 本地生成</p>
-            <h1>{{ report.context.reportTitle || '游泳运动表现分析' }}</h1>
-            <h2>{{ report.context.athleteName }}</h2>
-            <div class="report-cover-tags">
-              <span>{{ strokeLabels[annotation.task?.stroke] || annotation.task?.stroke }}</span>
-              <span>{{ report.context.distanceM }} 米</span>
-              <span>{{ report.context.courseType }}</span>
-              <span>{{ annotation.video?.fps }} fps</span>
-            </div>
-          </div>
-          <figure class="report-cover-evidence">
-            <img :src="evidence[0]?.imageDataUrl" :alt="evidence[0]?.caption" />
-            <figcaption><span>{{ roleLabels[evidence[0]?.role] || '人工选取证据' }}</span><strong>{{ evidence[0]?.caption }}</strong><small>第 {{ evidence[0]?.frameIndex }} 帧 · {{ formatTime(evidence[0]?.timestampMs) }}</small></figcaption>
-          </figure>
-        </div>
-        <div class="report-kpi-strip">
-          <article><small>已确认事件</small><strong>{{ reviewedEvents.length }}</strong><span>个</span></article>
-          <article><small>证据关键帧</small><strong>{{ evidence.length }}</strong><span>张</span></article>
-          <article><small>可输出指标</small><strong>{{ readyMetrics.length }}</strong><span>项</span></article>
-          <article><small>不可测量点</small><strong>{{ unavailableCount }}</strong><span>项</span></article>
-        </div>
-        <div class="report-executive-summary"><strong>专家结论</strong><p>{{ report.expert.summary || '本报告整理可复核视频证据；具体训练结论待专业人员结合现场情况解释。' }}</p></div>
-        <footer class="technical-page-footer"><span>报告 {{ report.reportId.slice(0, 8) }}</span><span>仅存在当前内存</span><span>01 / 03</span></footer>
-      </section>
-
-      <section class="technical-report-page">
-        <header class="technical-page-header"><div><strong>关键帧证据与人工标点</strong><small>KEY FRAMES &amp; REVIEWED EVENTS</small></div><span>标注规范 1.1</span></header>
-        <div class="technical-page-body evidence-report-body">
-          <div class="evidence-comparison-grid">
-            <article v-for="(frame, index) in evidence.slice(0, 3)" :key="frame.id">
-              <header><span>{{ String(index + 1).padStart(2, '0') }}</span><strong>{{ roleLabels[frame.role] || frame.caption }}</strong></header>
-              <img :src="frame.imageDataUrl" :alt="frame.caption" />
-              <div><strong>第 {{ frame.frameIndex }} 帧</strong><span>{{ frame.includesOverlay ? '二维骨架已叠加' : '原始画面' }}</span></div>
-              <p>{{ frame.caption }} · {{ formatTime(frame.timestampMs) }}</p>
-            </article>
-          </div>
-          <div v-if="evidence.length > 3" class="evidence-thumbnail-strip"><article v-for="frame in evidence.slice(3)" :key="frame.id"><img :src="frame.imageDataUrl" :alt="frame.caption" /><span>{{ frame.caption }}</span></article></div>
-          <aside class="report-key-findings">
-            <h3>人工确认信息</h3>
-            <article><span>1</span><div><strong>{{ report.expert.findingTitle || '证据复核' }}</strong><p>{{ report.expert.summary || '关键帧由专业人员从原视频选取。' }}</p></div></article>
-            <article><span>2</span><div><strong>二维证据边界</strong><p>单机位画面不表述为三维真实关节角、受力或医学判断。</p></div></article>
-            <article><span>3</span><div><strong>临时报告</strong><p>网站不上传或保存视频；导出 PDF 后请自行保管。</p></div></article>
-          </aside>
-        </div>
-        <footer class="technical-page-footer"><span>{{ report.context.athleteName }}</span><span>{{ reviewedEvents.length }} 个确认事件</span><span>02 / 03</span></footer>
-      </section>
-
-      <section class="technical-report-page">
-        <header class="technical-page-header"><div><strong>指标、训练方向与复测</strong><small>METRICS, TRAINING &amp; RETEST</small></div><span>专业人员确认内容</span></header>
-        <div class="technical-page-body report-training-body">
-          <section class="report-priority-summary"><p class="eyebrow">优先改进方向</p><h2>{{ report.expert.trainingFocus || '待专业人员确认' }}</h2><p>{{ report.expert.trainingTask || '本次未填写专项训练任务。' }}</p><div class="report-evidence-stats"><article><strong>{{ reviewedEvents.length }}</strong><span>确认事件</span></article><article><strong>{{ readyMetrics.length }}</strong><span>成立指标</span></article><article><strong>{{ evidence.length }}</strong><span>证据帧</span></article></div></section>
-          <section class="report-training-cards">
-            <article><header><span>1</span><strong>{{ report.expert.trainingFocus || '训练任务' }}</strong></header><dl><div><dt>训练任务</dt><dd>{{ report.expert.trainingTask || '—' }}</dd></div><div><dt>可测量目标</dt><dd>{{ report.expert.measurableTarget || '—' }}</dd></div><div><dt>复测协议</dt><dd>{{ report.expert.retestProtocol || '—' }}</dd></div><div><dt>成功标准</dt><dd>{{ report.expert.successCriterion || '—' }}</dd></div></dl></article>
-            <article v-if="readyMetrics.length"><header><span>2</span><strong>满足条件的指标</strong></header><p v-for="metric in readyMetrics.slice(0, 6)" :key="metric.metric_id"><b>{{ eventName(metric.metric_id) }}</b>：{{ metricValue(metric) }}</p></article>
+        <div class="express-overview-body">
+          <section class="express-report-title">
+            <p>比赛过程分析</p>
+            <h1>{{ report.task.strokeLabel }} {{ report.task.distanceM }} 米</h1>
+            <dl>
+              <div><dt>比赛成绩</dt><dd>{{ formatRaceTime(report.task.raceResultS) }}</dd></div>
+              <div><dt>出发反应</dt><dd>{{ report.task.reactionTimeS.toFixed(2) }} s</dd></div>
+              <div><dt>视频标点成绩</dt><dd>{{ formatRaceTime(finishVideoTime) }}</dd></div>
+              <div><dt>水下腿次数</dt><dd>{{ report.swimMetrics.underwaterKickCount ?? '未记录' }}{{ report.swimMetrics.underwaterKickCount != null ? ' 次' : '' }}</dd></div>
+            </dl>
           </section>
-          <section class="report-method-boundary"><strong>方法与边界</strong><p>智能系统只提出候选；事件帧、关键点与报告证据均由专业人员最终确认。遮挡、折射、帧率或标定不足时保留为不可测量，不补造数值。</p></section>
+          <figure v-if="report.evidence[0]" class="express-hero-evidence">
+            <img :src="report.evidence[0].imageDataUrl" :alt="report.evidence[0].label" />
+            <figcaption><span>{{ roleLabels[report.evidence[0].role || ''] || '关键帧' }}</span><strong>{{ report.evidence[0].label }}</strong><small>视频时间 {{ formatClock(report.evidence[0].timestampMs) }}</small></figcaption>
+          </figure>
+          <div v-else class="express-hero-empty">本次未选择报告关键帧</div>
+        </div>
+        <section class="express-finding-strip">
+          <header><strong>可复核发现</strong><small>只陈述由时间标点直接得到的结果</small></header>
+          <ol><li v-for="finding in report.findings.slice(0, 3)" :key="finding">{{ finding }}</li></ol>
+        </section>
+        <section class="express-method-line">
+          <div><strong>证据链口径</strong><p>原视频时间戳 → 人工确认事件 → 分段用时与配速 → 人工录入划水次数 → 派生划水频率。</p></div>
+          <dl>
+            <div v-for="section in report.swimMetrics.sections" :key="section.key"><dt>{{ section.key === 'first_50' ? (report.task.distanceM === 50 ? '50 米划频' : '前 50 划频') : '最后 50 划频' }}</dt><dd>{{ section.strokeRateSpm != null ? `${section.strokeRateSpm.toFixed(1)} 次/min` : '未计算' }}</dd></div>
+          </dl>
+        </section>
+        <footer class="technical-page-footer"><span>报告 {{ report.reportId.slice(0, 8) }}</span><span>{{ report.task.videoName }}</span><span>01 / 03</span></footer>
+      </section>
+
+      <section class="technical-report-page express-timeline-page">
+        <header class="technical-page-header"><div><strong>分段时间与事件链</strong><small>SPLITS &amp; REVIEWED EVENT CHAIN</small></div><span>{{ report.task.strokeLabel }} {{ report.task.distanceM }} 米</span></header>
+        <div class="express-timeline-body">
+          <section class="express-split-table">
+            <header><strong>距离分段</strong><span>{{ report.splits.length }} 个可计算分段</span></header>
+            <table>
+              <thead><tr><th>区间</th><th>分段用时</th><th>平均配速</th><th>较上一段</th><th>累计成绩</th></tr></thead>
+              <tbody>
+                <tr v-for="(split, index) in report.splits" :key="split.label">
+                  <td>{{ split.label }}</td>
+                  <td>{{ split.splitTimeS.toFixed(2) }} s</td>
+                  <td>{{ split.speedMps != null ? `${split.speedMps.toFixed(2)} m/s` : '未计算' }}</td>
+                  <td><span class="pace-change" :class="paceChange(split, index).className">{{ paceChange(split, index).label }}</span></td>
+                  <td>{{ formatRaceTime(split.cumulativeTimeS) }}</td>
+                </tr>
+                <tr v-if="!report.splits.length"><td colspan="5">未标注脚蹬离或距离节点，暂不可计算。</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="express-event-chain">
+            <header><strong>事件记录</strong><span>视频时间 / 比赛累计时间</span></header>
+            <ol>
+              <li v-for="event in eventRows" :key="event.id" :class="event.status">
+                <i></i>
+                <div><strong>{{ event.label }}</strong><small>{{ event.group }} · {{ event.description }}</small></div>
+                <time v-if="event.status === 'measured'"><b>{{ formatClock(event.timestampMs) }}</b><span>{{ cumulativeTime(event) }}</span></time>
+                <time v-else><b>不可测量</b><span>不参与计算</span></time>
+              </li>
+            </ol>
+          </section>
+        </div>
+        <footer class="technical-page-footer"><span>时间保留至 0.01 秒展示</span><span>{{ unavailableEvents.length }} 个不可测量点</span><span>02 / 03</span></footer>
+      </section>
+
+      <section class="technical-report-page express-evidence-page">
+        <header class="technical-page-header"><div><strong>关键帧证据与专业意见</strong><small>KEY FRAMES, REVIEW NOTES &amp; BOUNDARIES</small></div><span>只使用人工选取画面</span></header>
+        <div class="express-evidence-body">
+          <section class="express-frame-grid">
+            <figure v-for="frame in report.evidence.slice(0, 8)" :key="frame.id">
+              <img :src="frame.imageDataUrl" :alt="frame.label" />
+              <figcaption><strong>{{ roleLabels[frame.role || ''] || '关键帧' }}</strong><span>{{ frame.label }}</span><small>{{ formatClock(frame.timestampMs) }} · {{ poseLabel(frame.poseStatus) }}</small></figcaption>
+            </figure>
+            <div v-if="!report.evidence.length" class="express-no-evidence">未选择关键帧。报告仍保留已标注的时间数据。</div>
+          </section>
+          <aside class="express-review-notes">
+            <section class="express-stroke-evidence">
+              <h2>划水数据</h2>
+              <dl>
+                <div v-for="section in report.swimMetrics.sections" :key="section.key"><dt>{{ section.key === 'first_50' ? (report.task.distanceM === 50 ? '50 米' : '前 50 米') : '最后 50 米' }}</dt><dd>{{ section.strokeCount ?? '未记录' }}{{ section.strokeCount != null ? ' 次' : '' }} / {{ section.strokeRateSpm != null ? `${section.strokeRateSpm.toFixed(1)} 次/min` : '频率未计算' }}</dd></div>
+                <div><dt>出发后水下腿</dt><dd>{{ report.swimMetrics.underwaterKickCount ?? '未记录' }}{{ report.swimMetrics.underwaterKickCount != null ? ' 次' : '' }}</dd></div>
+              </dl>
+            </section>
+            <section>
+              <h2>专业结论</h2>
+              <p>{{ report.expert.conclusion || '本次未填写。请由专业人员结合原视频、现场条件和运动员背景完成解释。' }}</p>
+            </section>
+            <section>
+              <h2>训练建议</h2>
+              <p>{{ report.expert.trainingAdvice || '本次未填写。平台不会根据单一时间点自动生成技术归因。' }}</p>
+            </section>
+            <section class="express-boundary-note">
+              <h2>证据边界</h2>
+              <ul>
+                <li>语言模型不决定事件帧或最终数值。</li>
+                <li>看不清的画面保留为不可测量，不补造数据。</li>
+                <li>本报告未进行泳池距离标定，不输出像素推算距离或三维关节角。</li>
+                <li>0.02 秒按钮仅用于播放器定位，不代表原视频帧率。</li>
+              </ul>
+            </section>
+          </aside>
         </div>
         <footer class="technical-page-footer"><span>{{ new Date(report.generatedAt).toLocaleString('zh-CN') }}</span><span>本地生成 · 未入库</span><span>03 / 03</span></footer>
       </section>
     </main>
 
-    <div v-else class="professional-report-error"><CircleAlert :size="24" /><p>临时报告已不存在。请返回工作台重新选择视频并生成；网站没有保存任何数据。</p><RouterLink to="/express">返回工作台</RouterLink></div>
+    <div v-else class="professional-report-error"><CircleAlert :size="24" /><p>临时报告不存在或格式已过期。请返回工作台重新标点并生成。</p><RouterLink to="/express">返回工作台</RouterLink></div>
   </div>
 </template>
